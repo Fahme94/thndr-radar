@@ -811,14 +811,28 @@ $('add').onsubmit = async (ev) => {
   btn.disabled = $('sym').disabled = false; btn.classList.remove('spin'); btn.innerHTML = label; $('sym').focus();
 };
 $('rows').onclick = (ev) => {
-  const rm = ev.target.dataset.rm, bell = ev.target.closest('[data-rules]');
-  if (rm) api('/api/symbols', { remove: rm }).catch((e) => { $('updated').textContent = e.message; });
+  const rm = ev.target.closest('[data-rm]')?.dataset.rm, bell = ev.target.closest('[data-rules]');
+  if (rm) confirmRemove(rm);
   if (bell) openRules(bell.dataset.rules);
   const avgB = ev.target.closest('[data-avg]');
   if (avgB) openSide(avgB.dataset.avg, 'pos');
   const tr = ev.target.closest('tr[data-sym]');
   if (tr && !ev.target.closest('button')) openSide(tr.dataset.sym);
 };
+
+function confirmRemove(sym) {
+  $('dlg-title').textContent = `Remove ${sym}?`;
+  $('dlg-msg').textContent = '';
+  $('dlg-body').innerHTML = `<p class="muted">${esc(sym)} will be removed from your watchlist.</p>
+    <p><button class="primary" id="rm-yes">Remove</button> <button id="rm-no">Cancel</button></p>`;
+  $('rm-no').onclick = () => $('dlg').close();
+  $('rm-yes').onclick = async () => {
+    $('rm-yes').disabled = true;
+    try { await api('/api/symbols', { remove: sym }); $('dlg').close(); } catch (e) { $('dlg-msg').textContent = e.message; $('rm-yes').disabled = false; }
+  };
+  if (!$('dlg').open) $('dlg').showModal();
+  $('rm-no').focus();
+}
 
 // ---- Per-stock alerts: suggested buy/sell levels + your own ----
 const TYPES = { price_below: 'Price ≤', price_above: 'Price ≥', rsi_below: 'RSI ≤', rsi_above: 'RSI ≥' };
